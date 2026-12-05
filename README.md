@@ -2,6 +2,8 @@
 
 A Zig framework for building Excel XLL add-ins including streaming data and Lua scripting support.
 
+> This is a library that its meant to be consumed and used in a Zig project. See below for templates and examples of its use.
+
 [Template repo](https://github.com/AlexJReid/zigxll-standalone/) | [Example project](./example) | [NATS pub/sub connector](https://github.com/AlexJReid/zigxll-connectors-nats/)
 
 ## Documentation
@@ -175,12 +177,9 @@ Honourable mention: **[xllify](https://xllify.com)** is not quite the same thing
 
 ## Projects using ZigXLL
 
-- [xllify](https://xllify.com) - Platform for building custom Excel function add-ins for Windows, Mac, and the web
 - [zigxll-nats](https://github.com/AlexJReid/zigxll-nats) - Stream NATS messages into Excel as live data
 
 ## Commercial
-
-ZigXLL is the MIT-licensed core behind [xllify.com](https://xllify.com), a platform for building custom Excel function add-ins for Windows, Mac, and the web.
 
 I can also build an Excel add-in for you. Drop me an [email](mailto:alex@lexvica.com).
 
