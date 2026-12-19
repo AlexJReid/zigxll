@@ -1,6 +1,6 @@
 .{
     .name = .xll,
-    .version = "0.4.0",
+    .version = "0.5.1",
     .dependencies = .{
         .translate_c = .{
             .url = "git+https://codeberg.org/ziglang/translate-c?ref=zig-0.17.x#cfac21f3199b2b02ce3fd7db652aa456421fe4ab",
