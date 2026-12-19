@@ -226,7 +226,7 @@ This works because `xlfRtd` calls `ConnectData` synchronously on the same thread
 - Maximum 8 parameters per function (Excel limitation is 255, but framework currently supports 0-8)
 - Supported types: f64, bool, []const u8, [][]const f64, *XLOPER12
 - Windows x86_64 only, which makes sense as XLLs can only run on Windows
-- Requires Zig 0.15.1 or later
+- Requires Zig 0.17.1 or later
 
 ## TODO
 
