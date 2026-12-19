@@ -80,7 +80,7 @@ const StateSlot = struct {
     in_use: std.atomic.Value(bool) = std.atomic.Value(bool).init(false),
 };
 
-var state_pool: [pool_size]StateSlot = [_]StateSlot{.{}} ** pool_size;
+var state_pool: [pool_size]StateSlot = @splat(.{});
 var pool_initialized: bool = false;
 
 /// Mutex for the main (sync) state — slot 0.

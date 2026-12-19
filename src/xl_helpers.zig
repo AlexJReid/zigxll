@@ -24,7 +24,7 @@ pub inline fn debugLog(comptime msg: []const u8) void {
 /// Usage: debugLogFmt("Error: {s}", .{@errorName(err)});
 pub fn debugLogFmt(comptime fmt: []const u8, args: anytype) void {
     var buf: [512]u8 = undefined;
-    const msg = std.fmt.bufPrintZ(&buf, fmt ++ "\n", args) catch {
+    const msg = std.fmt.bufPrintSentinel(&buf, fmt ++ "\n", args, 0) catch {
         outputDebug("debugLogFmt: buffer too small\n");
         return;
     };

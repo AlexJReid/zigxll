@@ -40,14 +40,14 @@ pub fn ExcelFunction(comptime meta: anytype) type {
 
     const func_info = @typeInfo(@TypeOf(func));
     const all_params = switch (func_info) {
-        .@"fn" => |f| f.params,
+        .@"fn" => |f| f.param_types,
         else => @compileError("Expected function type"),
     };
 
     // Check if the last parameter is *AsyncContext (yield support)
     const has_yield = comptime blk: {
         if (!is_async or all_params.len == 0) break :blk false;
-        const LastType = all_params[all_params.len - 1].type.?;
+        const LastType = all_params[all_params.len - 1].?;
         break :blk LastType == *async_infra.AsyncContext;
     };
 
@@ -66,7 +66,7 @@ pub fn ExcelFunction(comptime meta: anytype) type {
     const ParamTypes = comptime blk: {
         var types: [params.len]type = undefined;
         for (0..params.len) |i| {
-            types[i] = params[i].type.?;
+            types[i] = params[i].?;
         }
         break :blk types;
     };
@@ -137,7 +137,7 @@ pub fn ExcelFunction(comptime meta: anytype) type {
             for (0..ParamTypes.len) |i| {
                 fields[i] = ParamTypes[i];
             }
-            break :blk std.meta.Tuple(&fields);
+            break :blk @Tuple(&fields);
         };
 
         const AsyncArgs = struct {
@@ -276,263 +276,263 @@ pub fn ExcelFunction(comptime meta: anytype) type {
             },
             1 => struct {
                 fn impl(a1: *xl.XLOPER12) callconv(.c) *xl.XLOPER12 {
-                    const arg1 = extractArg(params[0].type.?, a1) catch return makeErrorValue();
+                    const arg1 = extractArg(params[0].?, a1) catch return makeErrorValue();
                     if (is_async) {
                         return asyncImpl(.{arg1});
                     }
-                    defer freeArg(params[0].type.?, arg1);
+                    defer freeArg(params[0].?, arg1);
                     return callSync(.{arg1});
                 }
             },
             2 => struct {
                 fn impl(a1: *xl.XLOPER12, a2: *xl.XLOPER12) callconv(.c) *xl.XLOPER12 {
-                    const arg1 = extractArg(params[0].type.?, a1) catch return makeErrorValue();
-                    const arg2 = extractArg(params[1].type.?, a2) catch |e| {
-                        freeArg(params[0].type.?, arg1);
+                    const arg1 = extractArg(params[0].?, a1) catch return makeErrorValue();
+                    const arg2 = extractArg(params[1].?, a2) catch |e| {
+                        freeArg(params[0].?, arg1);
                         return if (e == error.OutOfMemory) makeErrorValue() else makeErrorValue();
                     };
                     if (is_async) return asyncImpl(.{ arg1, arg2 });
-                    defer freeArg(params[0].type.?, arg1);
-                    defer freeArg(params[1].type.?, arg2);
+                    defer freeArg(params[0].?, arg1);
+                    defer freeArg(params[1].?, arg2);
                     return callSync(.{ arg1, arg2 });
                 }
             },
             3 => struct {
                 fn impl(a1: *xl.XLOPER12, a2: *xl.XLOPER12, a3: *xl.XLOPER12) callconv(.c) *xl.XLOPER12 {
-                    const arg1 = extractArg(params[0].type.?, a1) catch return makeErrorValue();
-                    const arg2 = extractArg(params[1].type.?, a2) catch {
-                        freeArg(params[0].type.?, arg1);
+                    const arg1 = extractArg(params[0].?, a1) catch return makeErrorValue();
+                    const arg2 = extractArg(params[1].?, a2) catch {
+                        freeArg(params[0].?, arg1);
                         return makeErrorValue();
                     };
-                    const arg3 = extractArg(params[2].type.?, a3) catch {
-                        freeArg(params[0].type.?, arg1);
-                        freeArg(params[1].type.?, arg2);
+                    const arg3 = extractArg(params[2].?, a3) catch {
+                        freeArg(params[0].?, arg1);
+                        freeArg(params[1].?, arg2);
                         return makeErrorValue();
                     };
                     if (is_async) return asyncImpl(.{ arg1, arg2, arg3 });
-                    defer freeArg(params[0].type.?, arg1);
-                    defer freeArg(params[1].type.?, arg2);
-                    defer freeArg(params[2].type.?, arg3);
+                    defer freeArg(params[0].?, arg1);
+                    defer freeArg(params[1].?, arg2);
+                    defer freeArg(params[2].?, arg3);
                     return callSync(.{ arg1, arg2, arg3 });
                 }
             },
             4 => struct {
                 fn impl(a1: *xl.XLOPER12, a2: *xl.XLOPER12, a3: *xl.XLOPER12, a4: *xl.XLOPER12) callconv(.c) *xl.XLOPER12 {
-                    const arg1 = extractArg(params[0].type.?, a1) catch return makeErrorValue();
-                    const arg2 = extractArg(params[1].type.?, a2) catch {
-                        freeArg(params[0].type.?, arg1);
+                    const arg1 = extractArg(params[0].?, a1) catch return makeErrorValue();
+                    const arg2 = extractArg(params[1].?, a2) catch {
+                        freeArg(params[0].?, arg1);
                         return makeErrorValue();
                     };
-                    const arg3 = extractArg(params[2].type.?, a3) catch {
-                        freeArg(params[0].type.?, arg1);
-                        freeArg(params[1].type.?, arg2);
+                    const arg3 = extractArg(params[2].?, a3) catch {
+                        freeArg(params[0].?, arg1);
+                        freeArg(params[1].?, arg2);
                         return makeErrorValue();
                     };
-                    const arg4 = extractArg(params[3].type.?, a4) catch {
-                        freeArg(params[0].type.?, arg1);
-                        freeArg(params[1].type.?, arg2);
-                        freeArg(params[2].type.?, arg3);
+                    const arg4 = extractArg(params[3].?, a4) catch {
+                        freeArg(params[0].?, arg1);
+                        freeArg(params[1].?, arg2);
+                        freeArg(params[2].?, arg3);
                         return makeErrorValue();
                     };
                     if (is_async) return asyncImpl(.{ arg1, arg2, arg3, arg4 });
-                    defer freeArg(params[0].type.?, arg1);
-                    defer freeArg(params[1].type.?, arg2);
-                    defer freeArg(params[2].type.?, arg3);
-                    defer freeArg(params[3].type.?, arg4);
+                    defer freeArg(params[0].?, arg1);
+                    defer freeArg(params[1].?, arg2);
+                    defer freeArg(params[2].?, arg3);
+                    defer freeArg(params[3].?, arg4);
                     return callSync(.{ arg1, arg2, arg3, arg4 });
                 }
             },
             5 => struct {
                 fn impl(a1: *xl.XLOPER12, a2: *xl.XLOPER12, a3: *xl.XLOPER12, a4: *xl.XLOPER12, a5: *xl.XLOPER12) callconv(.c) *xl.XLOPER12 {
-                    const arg1 = extractArg(params[0].type.?, a1) catch return makeErrorValue();
-                    const arg2 = extractArg(params[1].type.?, a2) catch {
-                        freeArg(params[0].type.?, arg1);
+                    const arg1 = extractArg(params[0].?, a1) catch return makeErrorValue();
+                    const arg2 = extractArg(params[1].?, a2) catch {
+                        freeArg(params[0].?, arg1);
                         return makeErrorValue();
                     };
-                    const arg3 = extractArg(params[2].type.?, a3) catch {
-                        freeArg(params[0].type.?, arg1);
-                        freeArg(params[1].type.?, arg2);
+                    const arg3 = extractArg(params[2].?, a3) catch {
+                        freeArg(params[0].?, arg1);
+                        freeArg(params[1].?, arg2);
                         return makeErrorValue();
                     };
-                    const arg4 = extractArg(params[3].type.?, a4) catch {
-                        freeArg(params[0].type.?, arg1);
-                        freeArg(params[1].type.?, arg2);
-                        freeArg(params[2].type.?, arg3);
+                    const arg4 = extractArg(params[3].?, a4) catch {
+                        freeArg(params[0].?, arg1);
+                        freeArg(params[1].?, arg2);
+                        freeArg(params[2].?, arg3);
                         return makeErrorValue();
                     };
-                    const arg5 = extractArg(params[4].type.?, a5) catch {
-                        freeArg(params[0].type.?, arg1);
-                        freeArg(params[1].type.?, arg2);
-                        freeArg(params[2].type.?, arg3);
-                        freeArg(params[3].type.?, arg4);
+                    const arg5 = extractArg(params[4].?, a5) catch {
+                        freeArg(params[0].?, arg1);
+                        freeArg(params[1].?, arg2);
+                        freeArg(params[2].?, arg3);
+                        freeArg(params[3].?, arg4);
                         return makeErrorValue();
                     };
                     if (is_async) return asyncImpl(.{ arg1, arg2, arg3, arg4, arg5 });
-                    defer freeArg(params[0].type.?, arg1);
-                    defer freeArg(params[1].type.?, arg2);
-                    defer freeArg(params[2].type.?, arg3);
-                    defer freeArg(params[3].type.?, arg4);
-                    defer freeArg(params[4].type.?, arg5);
+                    defer freeArg(params[0].?, arg1);
+                    defer freeArg(params[1].?, arg2);
+                    defer freeArg(params[2].?, arg3);
+                    defer freeArg(params[3].?, arg4);
+                    defer freeArg(params[4].?, arg5);
                     return callSync(.{ arg1, arg2, arg3, arg4, arg5 });
                 }
             },
             6 => struct {
                 fn impl(a1: *xl.XLOPER12, a2: *xl.XLOPER12, a3: *xl.XLOPER12, a4: *xl.XLOPER12, a5: *xl.XLOPER12, a6: *xl.XLOPER12) callconv(.c) *xl.XLOPER12 {
-                    const arg1 = extractArg(params[0].type.?, a1) catch return makeErrorValue();
-                    const arg2 = extractArg(params[1].type.?, a2) catch {
-                        freeArg(params[0].type.?, arg1);
+                    const arg1 = extractArg(params[0].?, a1) catch return makeErrorValue();
+                    const arg2 = extractArg(params[1].?, a2) catch {
+                        freeArg(params[0].?, arg1);
                         return makeErrorValue();
                     };
-                    const arg3 = extractArg(params[2].type.?, a3) catch {
-                        freeArg(params[0].type.?, arg1);
-                        freeArg(params[1].type.?, arg2);
+                    const arg3 = extractArg(params[2].?, a3) catch {
+                        freeArg(params[0].?, arg1);
+                        freeArg(params[1].?, arg2);
                         return makeErrorValue();
                     };
-                    const arg4 = extractArg(params[3].type.?, a4) catch {
-                        freeArg(params[0].type.?, arg1);
-                        freeArg(params[1].type.?, arg2);
-                        freeArg(params[2].type.?, arg3);
+                    const arg4 = extractArg(params[3].?, a4) catch {
+                        freeArg(params[0].?, arg1);
+                        freeArg(params[1].?, arg2);
+                        freeArg(params[2].?, arg3);
                         return makeErrorValue();
                     };
-                    const arg5 = extractArg(params[4].type.?, a5) catch {
-                        freeArg(params[0].type.?, arg1);
-                        freeArg(params[1].type.?, arg2);
-                        freeArg(params[2].type.?, arg3);
-                        freeArg(params[3].type.?, arg4);
+                    const arg5 = extractArg(params[4].?, a5) catch {
+                        freeArg(params[0].?, arg1);
+                        freeArg(params[1].?, arg2);
+                        freeArg(params[2].?, arg3);
+                        freeArg(params[3].?, arg4);
                         return makeErrorValue();
                     };
-                    const arg6 = extractArg(params[5].type.?, a6) catch {
-                        freeArg(params[0].type.?, arg1);
-                        freeArg(params[1].type.?, arg2);
-                        freeArg(params[2].type.?, arg3);
-                        freeArg(params[3].type.?, arg4);
-                        freeArg(params[4].type.?, arg5);
+                    const arg6 = extractArg(params[5].?, a6) catch {
+                        freeArg(params[0].?, arg1);
+                        freeArg(params[1].?, arg2);
+                        freeArg(params[2].?, arg3);
+                        freeArg(params[3].?, arg4);
+                        freeArg(params[4].?, arg5);
                         return makeErrorValue();
                     };
                     if (is_async) return asyncImpl(.{ arg1, arg2, arg3, arg4, arg5, arg6 });
-                    defer freeArg(params[0].type.?, arg1);
-                    defer freeArg(params[1].type.?, arg2);
-                    defer freeArg(params[2].type.?, arg3);
-                    defer freeArg(params[3].type.?, arg4);
-                    defer freeArg(params[4].type.?, arg5);
-                    defer freeArg(params[5].type.?, arg6);
+                    defer freeArg(params[0].?, arg1);
+                    defer freeArg(params[1].?, arg2);
+                    defer freeArg(params[2].?, arg3);
+                    defer freeArg(params[3].?, arg4);
+                    defer freeArg(params[4].?, arg5);
+                    defer freeArg(params[5].?, arg6);
                     return callSync(.{ arg1, arg2, arg3, arg4, arg5, arg6 });
                 }
             },
             7 => struct {
                 fn impl(a1: *xl.XLOPER12, a2: *xl.XLOPER12, a3: *xl.XLOPER12, a4: *xl.XLOPER12, a5: *xl.XLOPER12, a6: *xl.XLOPER12, a7: *xl.XLOPER12) callconv(.c) *xl.XLOPER12 {
-                    const arg1 = extractArg(params[0].type.?, a1) catch return makeErrorValue();
-                    const arg2 = extractArg(params[1].type.?, a2) catch {
-                        freeArg(params[0].type.?, arg1);
+                    const arg1 = extractArg(params[0].?, a1) catch return makeErrorValue();
+                    const arg2 = extractArg(params[1].?, a2) catch {
+                        freeArg(params[0].?, arg1);
                         return makeErrorValue();
                     };
-                    const arg3 = extractArg(params[2].type.?, a3) catch {
-                        freeArg(params[0].type.?, arg1);
-                        freeArg(params[1].type.?, arg2);
+                    const arg3 = extractArg(params[2].?, a3) catch {
+                        freeArg(params[0].?, arg1);
+                        freeArg(params[1].?, arg2);
                         return makeErrorValue();
                     };
-                    const arg4 = extractArg(params[3].type.?, a4) catch {
-                        freeArg(params[0].type.?, arg1);
-                        freeArg(params[1].type.?, arg2);
-                        freeArg(params[2].type.?, arg3);
+                    const arg4 = extractArg(params[3].?, a4) catch {
+                        freeArg(params[0].?, arg1);
+                        freeArg(params[1].?, arg2);
+                        freeArg(params[2].?, arg3);
                         return makeErrorValue();
                     };
-                    const arg5 = extractArg(params[4].type.?, a5) catch {
-                        freeArg(params[0].type.?, arg1);
-                        freeArg(params[1].type.?, arg2);
-                        freeArg(params[2].type.?, arg3);
-                        freeArg(params[3].type.?, arg4);
+                    const arg5 = extractArg(params[4].?, a5) catch {
+                        freeArg(params[0].?, arg1);
+                        freeArg(params[1].?, arg2);
+                        freeArg(params[2].?, arg3);
+                        freeArg(params[3].?, arg4);
                         return makeErrorValue();
                     };
-                    const arg6 = extractArg(params[5].type.?, a6) catch {
-                        freeArg(params[0].type.?, arg1);
-                        freeArg(params[1].type.?, arg2);
-                        freeArg(params[2].type.?, arg3);
-                        freeArg(params[3].type.?, arg4);
-                        freeArg(params[4].type.?, arg5);
+                    const arg6 = extractArg(params[5].?, a6) catch {
+                        freeArg(params[0].?, arg1);
+                        freeArg(params[1].?, arg2);
+                        freeArg(params[2].?, arg3);
+                        freeArg(params[3].?, arg4);
+                        freeArg(params[4].?, arg5);
                         return makeErrorValue();
                     };
-                    const arg7 = extractArg(params[6].type.?, a7) catch {
-                        freeArg(params[0].type.?, arg1);
-                        freeArg(params[1].type.?, arg2);
-                        freeArg(params[2].type.?, arg3);
-                        freeArg(params[3].type.?, arg4);
-                        freeArg(params[4].type.?, arg5);
-                        freeArg(params[5].type.?, arg6);
+                    const arg7 = extractArg(params[6].?, a7) catch {
+                        freeArg(params[0].?, arg1);
+                        freeArg(params[1].?, arg2);
+                        freeArg(params[2].?, arg3);
+                        freeArg(params[3].?, arg4);
+                        freeArg(params[4].?, arg5);
+                        freeArg(params[5].?, arg6);
                         return makeErrorValue();
                     };
                     if (is_async) return asyncImpl(.{ arg1, arg2, arg3, arg4, arg5, arg6, arg7 });
-                    defer freeArg(params[0].type.?, arg1);
-                    defer freeArg(params[1].type.?, arg2);
-                    defer freeArg(params[2].type.?, arg3);
-                    defer freeArg(params[3].type.?, arg4);
-                    defer freeArg(params[4].type.?, arg5);
-                    defer freeArg(params[5].type.?, arg6);
-                    defer freeArg(params[6].type.?, arg7);
+                    defer freeArg(params[0].?, arg1);
+                    defer freeArg(params[1].?, arg2);
+                    defer freeArg(params[2].?, arg3);
+                    defer freeArg(params[3].?, arg4);
+                    defer freeArg(params[4].?, arg5);
+                    defer freeArg(params[5].?, arg6);
+                    defer freeArg(params[6].?, arg7);
                     return callSync(.{ arg1, arg2, arg3, arg4, arg5, arg6, arg7 });
                 }
             },
             8 => struct {
                 fn impl(a1: *xl.XLOPER12, a2: *xl.XLOPER12, a3: *xl.XLOPER12, a4: *xl.XLOPER12, a5: *xl.XLOPER12, a6: *xl.XLOPER12, a7: *xl.XLOPER12, a8: *xl.XLOPER12) callconv(.c) *xl.XLOPER12 {
-                    const arg1 = extractArg(params[0].type.?, a1) catch return makeErrorValue();
-                    const arg2 = extractArg(params[1].type.?, a2) catch {
-                        freeArg(params[0].type.?, arg1);
+                    const arg1 = extractArg(params[0].?, a1) catch return makeErrorValue();
+                    const arg2 = extractArg(params[1].?, a2) catch {
+                        freeArg(params[0].?, arg1);
                         return makeErrorValue();
                     };
-                    const arg3 = extractArg(params[2].type.?, a3) catch {
-                        freeArg(params[0].type.?, arg1);
-                        freeArg(params[1].type.?, arg2);
+                    const arg3 = extractArg(params[2].?, a3) catch {
+                        freeArg(params[0].?, arg1);
+                        freeArg(params[1].?, arg2);
                         return makeErrorValue();
                     };
-                    const arg4 = extractArg(params[3].type.?, a4) catch {
-                        freeArg(params[0].type.?, arg1);
-                        freeArg(params[1].type.?, arg2);
-                        freeArg(params[2].type.?, arg3);
+                    const arg4 = extractArg(params[3].?, a4) catch {
+                        freeArg(params[0].?, arg1);
+                        freeArg(params[1].?, arg2);
+                        freeArg(params[2].?, arg3);
                         return makeErrorValue();
                     };
-                    const arg5 = extractArg(params[4].type.?, a5) catch {
-                        freeArg(params[0].type.?, arg1);
-                        freeArg(params[1].type.?, arg2);
-                        freeArg(params[2].type.?, arg3);
-                        freeArg(params[3].type.?, arg4);
+                    const arg5 = extractArg(params[4].?, a5) catch {
+                        freeArg(params[0].?, arg1);
+                        freeArg(params[1].?, arg2);
+                        freeArg(params[2].?, arg3);
+                        freeArg(params[3].?, arg4);
                         return makeErrorValue();
                     };
-                    const arg6 = extractArg(params[5].type.?, a6) catch {
-                        freeArg(params[0].type.?, arg1);
-                        freeArg(params[1].type.?, arg2);
-                        freeArg(params[2].type.?, arg3);
-                        freeArg(params[3].type.?, arg4);
-                        freeArg(params[4].type.?, arg5);
+                    const arg6 = extractArg(params[5].?, a6) catch {
+                        freeArg(params[0].?, arg1);
+                        freeArg(params[1].?, arg2);
+                        freeArg(params[2].?, arg3);
+                        freeArg(params[3].?, arg4);
+                        freeArg(params[4].?, arg5);
                         return makeErrorValue();
                     };
-                    const arg7 = extractArg(params[6].type.?, a7) catch {
-                        freeArg(params[0].type.?, arg1);
-                        freeArg(params[1].type.?, arg2);
-                        freeArg(params[2].type.?, arg3);
-                        freeArg(params[3].type.?, arg4);
-                        freeArg(params[4].type.?, arg5);
-                        freeArg(params[5].type.?, arg6);
+                    const arg7 = extractArg(params[6].?, a7) catch {
+                        freeArg(params[0].?, arg1);
+                        freeArg(params[1].?, arg2);
+                        freeArg(params[2].?, arg3);
+                        freeArg(params[3].?, arg4);
+                        freeArg(params[4].?, arg5);
+                        freeArg(params[5].?, arg6);
                         return makeErrorValue();
                     };
-                    const arg8 = extractArg(params[7].type.?, a8) catch {
-                        freeArg(params[0].type.?, arg1);
-                        freeArg(params[1].type.?, arg2);
-                        freeArg(params[2].type.?, arg3);
-                        freeArg(params[3].type.?, arg4);
-                        freeArg(params[4].type.?, arg5);
-                        freeArg(params[5].type.?, arg6);
-                        freeArg(params[6].type.?, arg7);
+                    const arg8 = extractArg(params[7].?, a8) catch {
+                        freeArg(params[0].?, arg1);
+                        freeArg(params[1].?, arg2);
+                        freeArg(params[2].?, arg3);
+                        freeArg(params[3].?, arg4);
+                        freeArg(params[4].?, arg5);
+                        freeArg(params[5].?, arg6);
+                        freeArg(params[6].?, arg7);
                         return makeErrorValue();
                     };
                     if (is_async) return asyncImpl(.{ arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8 });
-                    defer freeArg(params[0].type.?, arg1);
-                    defer freeArg(params[1].type.?, arg2);
-                    defer freeArg(params[2].type.?, arg3);
-                    defer freeArg(params[3].type.?, arg4);
-                    defer freeArg(params[4].type.?, arg5);
-                    defer freeArg(params[5].type.?, arg6);
-                    defer freeArg(params[6].type.?, arg7);
-                    defer freeArg(params[7].type.?, arg8);
+                    defer freeArg(params[0].?, arg1);
+                    defer freeArg(params[1].?, arg2);
+                    defer freeArg(params[2].?, arg3);
+                    defer freeArg(params[3].?, arg4);
+                    defer freeArg(params[4].?, arg5);
+                    defer freeArg(params[5].?, arg6);
+                    defer freeArg(params[6].?, arg7);
+                    defer freeArg(params[7].?, arg8);
                     return callSync(.{ arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8 });
                 }
             },

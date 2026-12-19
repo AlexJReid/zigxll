@@ -1,5 +1,6 @@
 const std = @import("std");
 const builtin = @import("builtin");
+const Translator = @import("translate_c").Translator;
 
 // Framework build
 pub fn build(b: *std.Build) void {
@@ -10,8 +11,8 @@ pub fn build(b: *std.Build) void {
     const enable_lua = b.option(bool, "lua", "Enable Lua scripting support") orelse false;
     const lua_states = b.option(u32, "lua_states", "Number of Lua states in pool (default: CPU cores, clamped 2-16)") orelse 0;
 
-    // Add include path for ZLS to find C headers during @cImport analysis
-    b.addSearchPrefix("excel");
+    const translate_c = b.dependency("translate_c", .{});
+    const xl_translator = createXlTranslator(b, translate_c, target, optimize, b.path("excel/include"));
 
     // Create module for xll framework (for external users)
     const xll_module = b.addModule("xll", .{
@@ -20,6 +21,7 @@ pub fn build(b: *std.Build) void {
         .optimize = optimize,
     });
     xll_module.addIncludePath(b.path("excel/include"));
+    xll_module.addImport("xl_c", xl_translator.mod);
 
     // Build test XLL for framework development - simple direct build
     const framework_build_options = b.addOptions();
@@ -39,23 +41,26 @@ pub fn build(b: *std.Build) void {
     });
 
     xll.root_module.addImport("build_options", framework_build_options.createModule());
+    xll.root_module.addImport("xl_c", xl_translator.mod);
 
     xll.root_module.addIncludePath(b.path("excel/include"));
     xll.root_module.addLibraryPath(b.path("excel/lib"));
-
-    if (enable_lua) {
-        addLuaPaths(b, xll.root_module);
-    }
 
     // MSVC CRT stubs — safe in XLL context (Excel already initialized the CRT)
     if (target.result.os.tag == .windows) {
         xll.root_module.addCSourceFiles(.{ .root = b.path("src"), .files = &.{"msvc_stubs.c"} });
     }
 
-    if (builtin.os.tag == .windows) {
+    const xwin_libc_file: ?std.Build.LazyPath = if (builtin.os.tag == .windows) blk: {
         addNativeMsvcPaths(b, xll.root_module);
-    } else {
-        addXwinPaths(b, xll, xll.root_module);
+        break :blk null;
+    } else addXwinPaths(b, xll, xll.root_module);
+
+    if (enable_lua) {
+        addLuaPaths(b, xll.root_module);
+        const lua_translator = createLuaTranslator(b, translate_c, target, optimize, b.path("deps/lua/src"), xwin_libc_file);
+        xll_module.addImport("lua_c", lua_translator.mod);
+        xll.root_module.addImport("lua_c", lua_translator.mod);
     }
 
     xll.root_module.link_libc = true;
@@ -79,10 +84,15 @@ pub fn build(b: *std.Build) void {
             .optimize = optimize,
         }),
     });
+    const tests_xl_translator = createXlTranslator(b, translate_c, native_target, optimize, b.path("excel/include"));
     tests.root_module.addImport("test_options", test_options.createModule());
+    tests.root_module.addImport("build_options", framework_build_options.createModule());
+    tests.root_module.addImport("xl_c", tests_xl_translator.mod);
     tests.root_module.addIncludePath(b.path("excel/include"));
     if (enable_lua) {
         addLuaPaths(b, tests.root_module);
+        const tests_lua_translator = createLuaTranslator(b, translate_c, native_target, optimize, b.path("deps/lua/src"), null);
+        tests.root_module.addImport("lua_c", tests_lua_translator.mod);
     }
     tests.root_module.link_libc = true;
 
@@ -108,7 +118,7 @@ pub fn buildXll(
         name: []const u8,
         user_module: *std.Build.Module,
         target: std.Build.ResolvedTarget,
-        optimize: std.builtin.OptimizeMode,
+        optimize: std.lang.OptimizeMode,
         enable_lua: bool = false,
         lua_states: u32 = 0,
         lua_json: ?std.Build.LazyPath = null,
@@ -135,8 +145,11 @@ pub fn buildXll(
     const lua_prefix = b.option([]const u8, "lua_prefix", "Prefix for auto-generated Lua function names (default: \"FUNCS.\")") orelse options.lua_prefix;
     const lua_category = b.option([]const u8, "lua_category", "Category for Lua functions (default: \"Lua Functions\")") orelse options.lua_category;
 
-    // Get xll dependency
-    const xll_dep = b.dependency("xll", .{});
+    // Get xll dependency (translated C modules match the user's target and lua options)
+    const xll_dep = b.dependency("xll", .{
+        .target = target,
+        .lua = options.enable_lua,
+    });
     const xll_framework = xll_dep.module("xll");
 
     // Add build_options to framework module so it can log XLL name
@@ -169,10 +182,15 @@ pub fn buildXll(
         const wf = b.addWriteFiles();
         const gen_source = if (options.lua_json) |json_path| blk: {
             const lua_json_gen = @import("src/lua_json_gen.zig");
-            const path3 = json_path.getPath3(b, null);
-            const json_bytes = path3.root_dir.handle.readFileAlloc(
+            const p = switch (json_path) {
+                .src_path => |sp| sp.owner.root.join(b.allocator, sp.sub_path) catch @panic("OOM"),
+                .cwd_relative => |rel| std.Build.Cache.Path.initCwd(rel),
+                .dependency => |d| d.dependency.builder.root.join(b.allocator, d.sub_path) catch @panic("OOM"),
+                else => @panic("lua_json must be a source, dependency, or cwd-relative path"),
+            };
+            const json_bytes = p.root_dir.handle.readFileAlloc(
                 b.graph.io,
-                path3.sub_path,
+                p.sub_path,
                 b.allocator,
                 std.Io.Limit.limited(1024 * 1024),
             ) catch @panic("Failed to read lua_json file");
@@ -208,10 +226,8 @@ pub fn buildXll(
         }
 
         const gen_source: std.Build.LazyPath = if (all_scripts.items.len > 0) blk: {
-            const lua_gen = b.addSystemCommand(&.{
-                "lua",
-                xll_dep.path("tools/lua_introspect.lua").getPath(b),
-            });
+            const lua_gen = b.addSystemCommand(&.{"lua"});
+            lua_gen.addFileArg(xll_dep.path("tools/lua_introspect.lua"));
             lua_gen.setCwd(b.path("."));
             lua_gen.addArgs(&.{ "--prefix", lua_prefix, "--category", lua_category, "--embed-root", "src" });
             for (all_scripts.items) |script| lua_gen.addArg(script);
@@ -258,7 +274,7 @@ pub fn buildXll(
     if (builtin.os.tag == .windows) {
         addNativeMsvcPaths(b, xll.root_module);
     } else {
-        addXwinPaths(b, xll, xll.root_module);
+        _ = addXwinPaths(b, xll, xll.root_module);
         applyXwinToModule(b, options.user_module);
     }
 
@@ -275,6 +291,64 @@ pub fn buildXll(
     xll.root_module.linkSystemLibrary("ucrt", .{});
 
     return xll;
+}
+
+/// Translate Excel SDK C headers (xlcall.h, FRAMEWRK.H) into a Zig module via translate-c.
+/// Note: win_compat.h is self-contained with zero system #includes, so link_libc is false.
+fn createXlTranslator(
+    b: *std.Build,
+    translate_c: *std.Build.Dependency,
+    target: std.Build.ResolvedTarget,
+    optimize: std.lang.OptimizeMode,
+    excel_include: std.Build.LazyPath,
+) Translator {
+    const wrapper = b.addWriteFiles().add(
+        "xl_wrapper.h",
+        "#include \"xlcall.h\"\n#include \"FRAMEWRK.H\"\n",
+    );
+    const t: Translator = .init(translate_c, .{
+        .name = "xl_c",
+        .c_source_file = wrapper,
+        .target = target,
+        .optimize = optimize,
+        .link_libc = false,
+    });
+    t.defineCMacro("UNICODE", "1");
+    t.defineCMacro("_UNICODE", "1");
+    t.addIncludePath(excel_include);
+    return t;
+}
+
+/// Translate Lua 5.4 C headers (lua.h, lauxlib.h, lualib.h) into a Zig module via translate-c.
+fn createLuaTranslator(
+    b: *std.Build,
+    translate_c: *std.Build.Dependency,
+    target: std.Build.ResolvedTarget,
+    optimize: std.lang.OptimizeMode,
+    lua_src: std.Build.LazyPath,
+    libc_file: ?std.Build.LazyPath,
+) Translator {
+    const wrapper = b.addWriteFiles().add(
+        "lua_wrapper.h",
+        "#include \"lua.h\"\n#include \"lauxlib.h\"\n#include \"lualib.h\"\n",
+    );
+    const t: Translator = .init(translate_c, .{
+        .name = "lua_c",
+        .c_source_file = wrapper,
+        .target = target,
+        .optimize = optimize,
+        .link_libc = true,
+        .libc_file = libc_file,
+    });
+    t.addIncludePath(lua_src);
+    if (target.result.os.tag == .windows) {
+        if (builtin.os.tag == .windows) {
+            addNativeMsvcSystemIncludes(b, t);
+        } else {
+            addXwinSystemIncludes(b, t);
+        }
+    }
+    return t;
 }
 
 /// Compile Lua 5.4 from source (from xll dependency)
@@ -311,6 +385,25 @@ fn requireEnv(b: *std.Build, name: []const u8) []const u8 {
     };
 }
 
+/// On native Windows, add MSVC / Windows SDK system include paths to a module or Translator.
+fn addNativeMsvcSystemIncludes(b: *std.Build, target: anytype) void {
+    const vctools = requireEnv(b, "VCToolsInstallDir");
+    const ucrt_sdk = requireEnv(b, "UniversalCRTSdkDir");
+    const ucrt_ver = requireEnv(b, "UCRTVersion");
+    const win_sdk = requireEnv(b, "WindowsSdkDir");
+    const win_sdk_ver = requireEnv(b, "WindowsSDKVersion");
+
+    const vctools_inc = b.fmt("{s}include", .{vctools});
+    const ucrt_inc_dir = b.fmt("{s}Include\\{s}\\ucrt", .{ ucrt_sdk, ucrt_ver });
+    const um_inc_dir = b.fmt("{s}Include\\{s}\\um", .{ win_sdk, win_sdk_ver });
+    const shared_inc_dir = b.fmt("{s}Include\\{s}\\shared", .{ win_sdk, win_sdk_ver });
+
+    target.addSystemIncludePath(.{ .cwd_relative = vctools_inc });
+    target.addSystemIncludePath(.{ .cwd_relative = ucrt_inc_dir });
+    target.addSystemIncludePath(.{ .cwd_relative = um_inc_dir });
+    target.addSystemIncludePath(.{ .cwd_relative = shared_inc_dir });
+}
+
 /// On native Windows, use VCToolsInstallDir / WindowsSdkDir env vars to locate the MSVC CRT.
 /// These are set by the Visual Studio Developer Command Prompt (vcvarsall.bat).
 fn addNativeMsvcPaths(b: *std.Build, mod: *std.Build.Module) void {
@@ -322,20 +415,29 @@ fn addNativeMsvcPaths(b: *std.Build, mod: *std.Build.Module) void {
 
     const msvc_lib_dir = b.fmt("{s}lib\\x64", .{vctools});
     const ucrt_lib_dir = b.fmt("{s}Lib\\{s}\\ucrt\\x64", .{ ucrt_sdk, ucrt_ver });
-    const ucrt_inc_dir = b.fmt("{s}Include\\{s}\\ucrt", .{ ucrt_sdk, ucrt_ver });
-    const vctools_inc = b.fmt("{s}include", .{vctools});
     const kernel32_lib_dir = b.fmt("{s}Lib\\{s}\\um\\x64", .{ win_sdk, win_sdk_ver });
-    const um_inc_dir = b.fmt("{s}Include\\{s}\\um", .{ win_sdk, win_sdk_ver });
-    const shared_inc_dir = b.fmt("{s}Include\\{s}\\shared", .{ win_sdk, win_sdk_ver });
 
     mod.addLibraryPath(.{ .cwd_relative = msvc_lib_dir });
     mod.addLibraryPath(.{ .cwd_relative = ucrt_lib_dir });
     mod.addLibraryPath(.{ .cwd_relative = kernel32_lib_dir });
 
-    mod.addSystemIncludePath(.{ .cwd_relative = vctools_inc });
-    mod.addSystemIncludePath(.{ .cwd_relative = ucrt_inc_dir });
-    mod.addSystemIncludePath(.{ .cwd_relative = um_inc_dir });
-    mod.addSystemIncludePath(.{ .cwd_relative = shared_inc_dir });
+    addNativeMsvcSystemIncludes(b, mod);
+}
+
+fn findXwinDir(b: *std.Build) ?[]const u8 {
+    const home = b.graph.environ_map.get("HOME") orelse return null;
+    const xwin_dir = std.Io.Dir.path.join(b.allocator, &.{ home, ".xwin" }) catch return null;
+    std.Io.Dir.accessAbsolute(b.graph.io, xwin_dir, .{}) catch return null;
+    return xwin_dir;
+}
+
+/// Add xwin Windows SDK / CRT system include paths to a module or Translator if ~/.xwin exists.
+fn addXwinSystemIncludes(b: *std.Build, target: anytype) void {
+    const xwin_dir = findXwinDir(b) orelse return;
+    target.addSystemIncludePath(.{ .cwd_relative = b.fmt("{s}/crt/include", .{xwin_dir}) });
+    target.addSystemIncludePath(.{ .cwd_relative = b.fmt("{s}/sdk/include/ucrt", .{xwin_dir}) });
+    target.addSystemIncludePath(.{ .cwd_relative = b.fmt("{s}/sdk/include/um", .{xwin_dir}) });
+    target.addSystemIncludePath(.{ .cwd_relative = b.fmt("{s}/sdk/include/shared", .{xwin_dir}) });
 }
 
 /// When cross-compiling from Mac/Linux, add xwin system include paths to a module
@@ -343,35 +445,21 @@ fn addNativeMsvcPaths(b: *std.Build, mod: *std.Build.Module) void {
 /// On native Windows, Zig finds these automatically.
 fn applyXwinToModule(b: *std.Build, mod: *std.Build.Module) void {
     if (builtin.os.tag == .windows) return;
-
-    const home = b.graph.environ_map.get("HOME") orelse return;
-    const xwin_dir = std.Io.Dir.path.join(b.allocator, &.{ home, ".xwin" }) catch return;
-    // Check if xwin directory exists
-    std.Io.Dir.accessAbsolute(b.graph.io, xwin_dir, .{}) catch return;
-
-    mod.addSystemIncludePath(.{ .cwd_relative = b.fmt("{s}/crt/include", .{xwin_dir}) });
-    mod.addSystemIncludePath(.{ .cwd_relative = b.fmt("{s}/sdk/include/ucrt", .{xwin_dir}) });
-    mod.addSystemIncludePath(.{ .cwd_relative = b.fmt("{s}/sdk/include/um", .{xwin_dir}) });
-    mod.addSystemIncludePath(.{ .cwd_relative = b.fmt("{s}/sdk/include/shared", .{xwin_dir}) });
+    addXwinSystemIncludes(b, mod);
 }
 
 /// If ~/.xwin exists (installed via `brew install xwin && xwin --accept-license splat --output ~/.xwin`),
 /// add its Windows SDK and CRT paths so we can cross-compile to Windows from Mac/Linux.
-fn addXwinPaths(b: *std.Build, compile: *std.Build.Step.Compile, mod: *std.Build.Module) void {
+/// Returns the generated libc.conf LazyPath, or null if ~/.xwin does not exist.
+fn addXwinPaths(b: *std.Build, compile: *std.Build.Step.Compile, mod: *std.Build.Module) ?std.Build.LazyPath {
     // xwin is only used for cross-compiling to Windows from Mac/Linux
-    const home = b.graph.environ_map.get("HOME") orelse return;
-    const xwin_dir = std.Io.Dir.path.join(b.allocator, &.{ home, ".xwin" }) catch return;
-    // Check if xwin directory exists
-    std.Io.Dir.accessAbsolute(b.graph.io, xwin_dir, .{}) catch return;
+    const xwin_dir = findXwinDir(b) orelse return null;
 
     mod.addLibraryPath(.{ .cwd_relative = b.fmt("{s}/sdk/lib/um/x86_64", .{xwin_dir}) });
     mod.addLibraryPath(.{ .cwd_relative = b.fmt("{s}/crt/lib/x86_64", .{xwin_dir}) });
     mod.addLibraryPath(.{ .cwd_relative = b.fmt("{s}/sdk/lib/ucrt/x86_64", .{xwin_dir}) });
 
-    mod.addSystemIncludePath(.{ .cwd_relative = b.fmt("{s}/crt/include", .{xwin_dir}) });
-    mod.addSystemIncludePath(.{ .cwd_relative = b.fmt("{s}/sdk/include/ucrt", .{xwin_dir}) });
-    mod.addSystemIncludePath(.{ .cwd_relative = b.fmt("{s}/sdk/include/um", .{xwin_dir}) });
-    mod.addSystemIncludePath(.{ .cwd_relative = b.fmt("{s}/sdk/include/shared", .{xwin_dir}) });
+    addXwinSystemIncludes(b, mod);
 
     // Write a libc configuration file so Zig knows where the MSVC CRT lives
     const libc_conf = b.fmt(
@@ -380,10 +468,12 @@ fn addXwinPaths(b: *std.Build, compile: *std.Build.Step.Compile, mod: *std.Build
         \\crt_dir={s}/crt/lib/x86_64
         \\msvc_lib_dir={s}/crt/lib/x86_64
         \\kernel32_lib_dir={s}/sdk/lib/um/x86_64
-        \\gcc_dir=
+        \\cc_dir=
+        \\darwin_sdk_dir=
         \\
     , .{ xwin_dir, xwin_dir, xwin_dir, xwin_dir, xwin_dir });
 
     const libc_file = b.addWriteFiles().add("libc.conf", libc_conf);
     compile.setLibCFile(libc_file);
+    return libc_file;
 }

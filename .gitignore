@@ -1,4 +1,5 @@
 .zig-cache
+zig-pkg
 dist_example
 zig-out
 packager/src

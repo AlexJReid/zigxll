@@ -7,6 +7,12 @@ on:
   pull_request:
     branches: [ main ]
   workflow_dispatch:
+    inputs:
+      sign:
+        description: 'Sign the example XLL with Azure Trusted Signing'
+        type: boolean
+        required: false
+        default: false
 
 jobs:
   build:
@@ -31,13 +37,13 @@ jobs:
         arch: x64
 
     - name: Azure Login
-      if: startsWith(github.ref, 'refs/tags/v')
+      if: inputs.sign == true
       uses: azure/login@v2
       with:
         creds: ${{ secrets.AZURE_CREDENTIALS }}
 
     - name: Install Trusted Signing Client
-      if: startsWith(github.ref, 'refs/tags/v')
+      if: inputs.sign == true
       shell: pwsh
       run: |
         nuget install Microsoft.ArtifactSigning.Client -OutputDirectory .\packages
@@ -45,7 +51,7 @@ jobs:
     - name: Setup Zig
       uses: mlugg/setup-zig@v2
       with:
-        version: 0.16.0
+        version: 0.17.1
 
     - name: Run tests
       run: zig build test --summary all
@@ -65,7 +71,7 @@ jobs:
       run: zig build --release=fast
 
     - name: Sign example XLL
-      if: startsWith(github.ref, 'refs/tags/v')
+      if: inputs.sign == true
       shell: pwsh
       run: |
         $dlib = Get-ChildItem -Path ".\packages" -Recurse -Filter "Azure.CodeSigning.Dlib.dll" |

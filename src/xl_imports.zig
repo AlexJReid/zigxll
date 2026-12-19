@@ -1,9 +1,4 @@
-// Shared Excel imports to ensure type compatibility across modules
+// Shared Excel C bindings translated via translate-c in build.zig.
 // win_compat.h provides minimal Windows types on all platforms,
-// avoiding full windows.h which fails with Zig's @cImport on native MSVC.
-pub const xl = @cImport({
-    @cDefine("UNICODE", "1");
-    @cDefine("_UNICODE", "1");
-    @cInclude("xlcall.h");
-    @cInclude("FRAMEWRK.H");
-});
+// avoiding full windows.h which fails on native MSVC.
+pub const xl = @import("xl_c");

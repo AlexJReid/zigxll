@@ -24,7 +24,7 @@ pub fn ExcelMacro(comptime meta: anytype) type {
     const func_info = @typeInfo(@TypeOf(func));
     switch (func_info) {
         .@"fn" => |f| {
-            if (f.params.len != 0) {
+            if (f.param_types.len != 0) {
                 @compileError("Excel macros must take no parameters");
             }
         },

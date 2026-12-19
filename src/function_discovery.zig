@@ -1,3 +1,5 @@
+const std = @import("std");
+
 /// Discovers all Excel functions in a given module at comptime
 pub fn getAllFunctions(comptime module: type) []const type {
     return discoverDecls(module, "is_excel_function");
@@ -9,15 +11,14 @@ pub fn getAllMacros(comptime module: type) []const type {
 }
 
 fn discoverDecls(comptime module: type, comptime marker: []const u8) []const type {
-    const type_info = @typeInfo(module);
-    const decls = switch (type_info) {
-        .@"struct" => |s| s.decls,
-        else => @compileError("Expected struct type"),
-    };
+    if (@typeInfo(module) != .@"struct") {
+        @compileError("Expected struct type");
+    }
+    const decls = std.meta.declarations(module);
     comptime var results: []const type = &.{};
 
-    inline for (decls) |decl| {
-        const field = @field(module, decl.name);
+    inline for (decls) |decl_name| {
+        const field = @field(module, decl_name);
         const T = @TypeOf(field);
         if (@typeInfo(T) == .type) {
             const ActualType = field;

@@ -120,7 +120,7 @@ test "TopicEntry: default state" {
 }
 
 test "topic tracking: add and remove" {
-    var topics: [8]TopicEntry = .{TopicEntry{}} ** 8;
+    var topics: [8]TopicEntry = @splat(.{});
     var count: usize = 0;
 
     // Add topic 10
@@ -168,7 +168,7 @@ test "topic tracking: add and remove" {
 }
 
 test "topic tracking: dirty counting" {
-    var topics: [8]TopicEntry = .{TopicEntry{}} ** 8;
+    var topics: [8]TopicEntry = @splat(.{});
 
     // Add 3 topics
     topics[0] = .{ .active = true, .topic_id = 1, .dirty = true };
@@ -183,7 +183,7 @@ test "topic tracking: dirty counting" {
 }
 
 test "topic tracking: markAllDirty pattern" {
-    var topics: [8]TopicEntry = .{TopicEntry{}} ** 8;
+    var topics: [8]TopicEntry = @splat(.{});
 
     topics[0] = .{ .active = true, .topic_id = 1, .dirty = false };
     topics[1] = .{ .active = false, .topic_id = 0, .dirty = false };
@@ -200,7 +200,7 @@ test "topic tracking: markAllDirty pattern" {
 }
 
 test "topic tracking: slot reuse after disconnect" {
-    var topics: [4]TopicEntry = .{TopicEntry{}} ** 4;
+    var topics: [4]TopicEntry = @splat(.{});
 
     // Fill first slot
     topics[0] = .{ .active = true, .topic_id = 100, .dirty = true };
