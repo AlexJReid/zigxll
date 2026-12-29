@@ -261,3 +261,56 @@ test "stdlib is available" {
     try std.testing.expectEqual(@as(f64, 4.0), result);
     lua.lua_pop(L, 1);
 }
+
+test "9-parameter LuaFunction via shared C wrapper" {
+    const xl = @import("xl_imports.zig").xl;
+    const xl_helpers = @import("xl_helpers.zig");
+    const lua_function = @import("lua_function.zig");
+
+    try lua.init();
+    defer lua.deinit();
+
+    try lua.loadScript(
+        \\function sum9(a1, a2, a3, a4, a5, a6, a7, a8, a9)
+        \\    return a1 + a2 + a3 + a4 + a5 + a6 + a7 + a8 + a9
+        \\end
+    , "test_sum9");
+
+    const TestFunc = lua_function.LuaFunction(.{
+        .name = "sum9",
+        .params = &[_]lua_function.LuaParam{
+            .{ .name = "a1" },
+            .{ .name = "a2" },
+            .{ .name = "a3" },
+            .{ .name = "a4" },
+            .{ .name = "a5" },
+            .{ .name = "a6" },
+            .{ .name = "a7" },
+            .{ .name = "a8" },
+            .{ .name = "a9" },
+        },
+    });
+
+    try std.testing.expectEqual(@as(usize, 9), TestFunc.excel_param_count);
+
+    var ops: [9]xl.XLOPER12 = undefined;
+    for (&ops, 0..) |*op, i| {
+        op.* = .{ .xltype = xl.xltypeNum, .val = .{ .num = @floatFromInt(i + 1) } };
+    }
+
+    const res = TestFunc.impl(
+        &ops[0],
+        &ops[1],
+        &ops[2],
+        &ops[3],
+        &ops[4],
+        &ops[5],
+        &ops[6],
+        &ops[7],
+        &ops[8],
+    );
+    defer xl_helpers.destroyDllOwnedXloper(std.heap.c_allocator, res);
+
+    try std.testing.expectEqual(@as(@TypeOf(res.xltype), xl.xltypeNum), res.xltype & 0xFFF);
+    try std.testing.expectEqual(@as(f64, 45.0), res.val.num);
+}

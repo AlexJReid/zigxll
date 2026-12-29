@@ -201,55 +201,8 @@ pub fn LuaRtdFunction(comptime meta: anytype) type {
             return callOnState(L, args);
         }
 
-        // Generated C-callable impl — same arity switch as LuaFunction
-        const Impl = switch (param_count) {
-            0 => struct {
-                fn impl() callconv(.c) *xl.XLOPER12 {
-                    return callLua(.{});
-                }
-            },
-            1 => struct {
-                fn impl(a1: *xl.XLOPER12) callconv(.c) *xl.XLOPER12 {
-                    return callLua(.{a1});
-                }
-            },
-            2 => struct {
-                fn impl(a1: *xl.XLOPER12, a2: *xl.XLOPER12) callconv(.c) *xl.XLOPER12 {
-                    return callLua(.{ a1, a2 });
-                }
-            },
-            3 => struct {
-                fn impl(a1: *xl.XLOPER12, a2: *xl.XLOPER12, a3: *xl.XLOPER12) callconv(.c) *xl.XLOPER12 {
-                    return callLua(.{ a1, a2, a3 });
-                }
-            },
-            4 => struct {
-                fn impl(a1: *xl.XLOPER12, a2: *xl.XLOPER12, a3: *xl.XLOPER12, a4: *xl.XLOPER12) callconv(.c) *xl.XLOPER12 {
-                    return callLua(.{ a1, a2, a3, a4 });
-                }
-            },
-            5 => struct {
-                fn impl(a1: *xl.XLOPER12, a2: *xl.XLOPER12, a3: *xl.XLOPER12, a4: *xl.XLOPER12, a5: *xl.XLOPER12) callconv(.c) *xl.XLOPER12 {
-                    return callLua(.{ a1, a2, a3, a4, a5 });
-                }
-            },
-            6 => struct {
-                fn impl(a1: *xl.XLOPER12, a2: *xl.XLOPER12, a3: *xl.XLOPER12, a4: *xl.XLOPER12, a5: *xl.XLOPER12, a6: *xl.XLOPER12) callconv(.c) *xl.XLOPER12 {
-                    return callLua(.{ a1, a2, a3, a4, a5, a6 });
-                }
-            },
-            7 => struct {
-                fn impl(a1: *xl.XLOPER12, a2: *xl.XLOPER12, a3: *xl.XLOPER12, a4: *xl.XLOPER12, a5: *xl.XLOPER12, a6: *xl.XLOPER12, a7: *xl.XLOPER12) callconv(.c) *xl.XLOPER12 {
-                    return callLua(.{ a1, a2, a3, a4, a5, a6, a7 });
-                }
-            },
-            8 => struct {
-                fn impl(a1: *xl.XLOPER12, a2: *xl.XLOPER12, a3: *xl.XLOPER12, a4: *xl.XLOPER12, a5: *xl.XLOPER12, a6: *xl.XLOPER12, a7: *xl.XLOPER12, a8: *xl.XLOPER12) callconv(.c) *xl.XLOPER12 {
-                    return callLua(.{ a1, a2, a3, a4, a5, a6, a7, a8 });
-                }
-            },
-            else => @compileError("Unsupported parameter count (max 8)"),
-        };
+        // Generated C-callable impl — shares ExcelFunction's arity wrapper (max 32).
+        const Impl = @import("excel_function.zig").makeCWrapper(param_count, callLua);
 
         pub const impl = Impl.impl;
 

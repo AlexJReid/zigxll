@@ -373,6 +373,6 @@ Macros do **not** appear in Excel's macro dialog. They can be run via VBA `Appli
 
 ## Limits
 
-- Maximum 8 parameters per function (Excel supports 255, framework currently caps at 8).
-- The `*AsyncContext` parameter (if used) does not count toward the 8-parameter limit.
+- Maximum 32 parameters per function (Excel supports 255, framework currently caps at 32).
+- The `*AsyncContext` parameter (if used) does not count toward the 32-parameter limit.
 - Functions must use the C allocator (`std.heap.c_allocator`) for returned strings and arrays.

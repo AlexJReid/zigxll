@@ -11,6 +11,186 @@ const xl_helpers = @import("xl_helpers.zig");
 const async_cache = @import("async_cache.zig");
 const async_infra = @import("async_infra.zig");
 
+/// Maximum number of Excel-visible parameters supported by ExcelFunction, LuaFunction, and LuaRtdFunction.
+pub const max_params = 32;
+
+/// Generate a C-callable wrapper with exact arity `param_count` that forwards
+/// arguments as a fixed-size pointer array to `dispatch_fn`.
+pub fn makeCWrapper(
+    comptime param_count: usize,
+    comptime dispatch_fn: fn ([param_count]*xl.XLOPER12) *xl.XLOPER12,
+) type {
+    const O = *xl.XLOPER12;
+    return switch (param_count) {
+        0 => struct {
+            pub fn impl() callconv(.c) O {
+                return dispatch_fn(.{});
+            }
+        },
+        1 => struct {
+            pub fn impl(a1: O) callconv(.c) O {
+                return dispatch_fn(.{a1});
+            }
+        },
+        2 => struct {
+            pub fn impl(a1: O, a2: O) callconv(.c) O {
+                return dispatch_fn(.{ a1, a2 });
+            }
+        },
+        3 => struct {
+            pub fn impl(a1: O, a2: O, a3: O) callconv(.c) O {
+                return dispatch_fn(.{ a1, a2, a3 });
+            }
+        },
+        4 => struct {
+            pub fn impl(a1: O, a2: O, a3: O, a4: O) callconv(.c) O {
+                return dispatch_fn(.{ a1, a2, a3, a4 });
+            }
+        },
+        5 => struct {
+            pub fn impl(a1: O, a2: O, a3: O, a4: O, a5: O) callconv(.c) O {
+                return dispatch_fn(.{ a1, a2, a3, a4, a5 });
+            }
+        },
+        6 => struct {
+            pub fn impl(a1: O, a2: O, a3: O, a4: O, a5: O, a6: O) callconv(.c) O {
+                return dispatch_fn(.{ a1, a2, a3, a4, a5, a6 });
+            }
+        },
+        7 => struct {
+            pub fn impl(a1: O, a2: O, a3: O, a4: O, a5: O, a6: O, a7: O) callconv(.c) O {
+                return dispatch_fn(.{ a1, a2, a3, a4, a5, a6, a7 });
+            }
+        },
+        8 => struct {
+            pub fn impl(a1: O, a2: O, a3: O, a4: O, a5: O, a6: O, a7: O, a8: O) callconv(.c) O {
+                return dispatch_fn(.{ a1, a2, a3, a4, a5, a6, a7, a8 });
+            }
+        },
+        9 => struct {
+            pub fn impl(a1: O, a2: O, a3: O, a4: O, a5: O, a6: O, a7: O, a8: O, a9: O) callconv(.c) O {
+                return dispatch_fn(.{ a1, a2, a3, a4, a5, a6, a7, a8, a9 });
+            }
+        },
+        10 => struct {
+            pub fn impl(a1: O, a2: O, a3: O, a4: O, a5: O, a6: O, a7: O, a8: O, a9: O, a10: O) callconv(.c) O {
+                return dispatch_fn(.{ a1, a2, a3, a4, a5, a6, a7, a8, a9, a10 });
+            }
+        },
+        11 => struct {
+            pub fn impl(a1: O, a2: O, a3: O, a4: O, a5: O, a6: O, a7: O, a8: O, a9: O, a10: O, a11: O) callconv(.c) O {
+                return dispatch_fn(.{ a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11 });
+            }
+        },
+        12 => struct {
+            pub fn impl(a1: O, a2: O, a3: O, a4: O, a5: O, a6: O, a7: O, a8: O, a9: O, a10: O, a11: O, a12: O) callconv(.c) O {
+                return dispatch_fn(.{ a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12 });
+            }
+        },
+        13 => struct {
+            pub fn impl(a1: O, a2: O, a3: O, a4: O, a5: O, a6: O, a7: O, a8: O, a9: O, a10: O, a11: O, a12: O, a13: O) callconv(.c) O {
+                return dispatch_fn(.{ a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13 });
+            }
+        },
+        14 => struct {
+            pub fn impl(a1: O, a2: O, a3: O, a4: O, a5: O, a6: O, a7: O, a8: O, a9: O, a10: O, a11: O, a12: O, a13: O, a14: O) callconv(.c) O {
+                return dispatch_fn(.{ a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14 });
+            }
+        },
+        15 => struct {
+            pub fn impl(a1: O, a2: O, a3: O, a4: O, a5: O, a6: O, a7: O, a8: O, a9: O, a10: O, a11: O, a12: O, a13: O, a14: O, a15: O) callconv(.c) O {
+                return dispatch_fn(.{ a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15 });
+            }
+        },
+        16 => struct {
+            pub fn impl(a1: O, a2: O, a3: O, a4: O, a5: O, a6: O, a7: O, a8: O, a9: O, a10: O, a11: O, a12: O, a13: O, a14: O, a15: O, a16: O) callconv(.c) O {
+                return dispatch_fn(.{ a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16 });
+            }
+        },
+        17 => struct {
+            pub fn impl(a1: O, a2: O, a3: O, a4: O, a5: O, a6: O, a7: O, a8: O, a9: O, a10: O, a11: O, a12: O, a13: O, a14: O, a15: O, a16: O, a17: O) callconv(.c) O {
+                return dispatch_fn(.{ a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17 });
+            }
+        },
+        18 => struct {
+            pub fn impl(a1: O, a2: O, a3: O, a4: O, a5: O, a6: O, a7: O, a8: O, a9: O, a10: O, a11: O, a12: O, a13: O, a14: O, a15: O, a16: O, a17: O, a18: O) callconv(.c) O {
+                return dispatch_fn(.{ a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18 });
+            }
+        },
+        19 => struct {
+            pub fn impl(a1: O, a2: O, a3: O, a4: O, a5: O, a6: O, a7: O, a8: O, a9: O, a10: O, a11: O, a12: O, a13: O, a14: O, a15: O, a16: O, a17: O, a18: O, a19: O) callconv(.c) O {
+                return dispatch_fn(.{ a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18, a19 });
+            }
+        },
+        20 => struct {
+            pub fn impl(a1: O, a2: O, a3: O, a4: O, a5: O, a6: O, a7: O, a8: O, a9: O, a10: O, a11: O, a12: O, a13: O, a14: O, a15: O, a16: O, a17: O, a18: O, a19: O, a20: O) callconv(.c) O {
+                return dispatch_fn(.{ a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18, a19, a20 });
+            }
+        },
+        21 => struct {
+            pub fn impl(a1: O, a2: O, a3: O, a4: O, a5: O, a6: O, a7: O, a8: O, a9: O, a10: O, a11: O, a12: O, a13: O, a14: O, a15: O, a16: O, a17: O, a18: O, a19: O, a20: O, a21: O) callconv(.c) O {
+                return dispatch_fn(.{ a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18, a19, a20, a21 });
+            }
+        },
+        22 => struct {
+            pub fn impl(a1: O, a2: O, a3: O, a4: O, a5: O, a6: O, a7: O, a8: O, a9: O, a10: O, a11: O, a12: O, a13: O, a14: O, a15: O, a16: O, a17: O, a18: O, a19: O, a20: O, a21: O, a22: O) callconv(.c) O {
+                return dispatch_fn(.{ a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18, a19, a20, a21, a22 });
+            }
+        },
+        23 => struct {
+            pub fn impl(a1: O, a2: O, a3: O, a4: O, a5: O, a6: O, a7: O, a8: O, a9: O, a10: O, a11: O, a12: O, a13: O, a14: O, a15: O, a16: O, a17: O, a18: O, a19: O, a20: O, a21: O, a22: O, a23: O) callconv(.c) O {
+                return dispatch_fn(.{ a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18, a19, a20, a21, a22, a23 });
+            }
+        },
+        24 => struct {
+            pub fn impl(a1: O, a2: O, a3: O, a4: O, a5: O, a6: O, a7: O, a8: O, a9: O, a10: O, a11: O, a12: O, a13: O, a14: O, a15: O, a16: O, a17: O, a18: O, a19: O, a20: O, a21: O, a22: O, a23: O, a24: O) callconv(.c) O {
+                return dispatch_fn(.{ a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18, a19, a20, a21, a22, a23, a24 });
+            }
+        },
+        25 => struct {
+            pub fn impl(a1: O, a2: O, a3: O, a4: O, a5: O, a6: O, a7: O, a8: O, a9: O, a10: O, a11: O, a12: O, a13: O, a14: O, a15: O, a16: O, a17: O, a18: O, a19: O, a20: O, a21: O, a22: O, a23: O, a24: O, a25: O) callconv(.c) O {
+                return dispatch_fn(.{ a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18, a19, a20, a21, a22, a23, a24, a25 });
+            }
+        },
+        26 => struct {
+            pub fn impl(a1: O, a2: O, a3: O, a4: O, a5: O, a6: O, a7: O, a8: O, a9: O, a10: O, a11: O, a12: O, a13: O, a14: O, a15: O, a16: O, a17: O, a18: O, a19: O, a20: O, a21: O, a22: O, a23: O, a24: O, a25: O, a26: O) callconv(.c) O {
+                return dispatch_fn(.{ a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18, a19, a20, a21, a22, a23, a24, a25, a26 });
+            }
+        },
+        27 => struct {
+            pub fn impl(a1: O, a2: O, a3: O, a4: O, a5: O, a6: O, a7: O, a8: O, a9: O, a10: O, a11: O, a12: O, a13: O, a14: O, a15: O, a16: O, a17: O, a18: O, a19: O, a20: O, a21: O, a22: O, a23: O, a24: O, a25: O, a26: O, a27: O) callconv(.c) O {
+                return dispatch_fn(.{ a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18, a19, a20, a21, a22, a23, a24, a25, a26, a27 });
+            }
+        },
+        28 => struct {
+            pub fn impl(a1: O, a2: O, a3: O, a4: O, a5: O, a6: O, a7: O, a8: O, a9: O, a10: O, a11: O, a12: O, a13: O, a14: O, a15: O, a16: O, a17: O, a18: O, a19: O, a20: O, a21: O, a22: O, a23: O, a24: O, a25: O, a26: O, a27: O, a28: O) callconv(.c) O {
+                return dispatch_fn(.{ a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18, a19, a20, a21, a22, a23, a24, a25, a26, a27, a28 });
+            }
+        },
+        29 => struct {
+            pub fn impl(a1: O, a2: O, a3: O, a4: O, a5: O, a6: O, a7: O, a8: O, a9: O, a10: O, a11: O, a12: O, a13: O, a14: O, a15: O, a16: O, a17: O, a18: O, a19: O, a20: O, a21: O, a22: O, a23: O, a24: O, a25: O, a26: O, a27: O, a28: O, a29: O) callconv(.c) O {
+                return dispatch_fn(.{ a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18, a19, a20, a21, a22, a23, a24, a25, a26, a27, a28, a29 });
+            }
+        },
+        30 => struct {
+            pub fn impl(a1: O, a2: O, a3: O, a4: O, a5: O, a6: O, a7: O, a8: O, a9: O, a10: O, a11: O, a12: O, a13: O, a14: O, a15: O, a16: O, a17: O, a18: O, a19: O, a20: O, a21: O, a22: O, a23: O, a24: O, a25: O, a26: O, a27: O, a28: O, a29: O, a30: O) callconv(.c) O {
+                return dispatch_fn(.{ a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18, a19, a20, a21, a22, a23, a24, a25, a26, a27, a28, a29, a30 });
+            }
+        },
+        31 => struct {
+            pub fn impl(a1: O, a2: O, a3: O, a4: O, a5: O, a6: O, a7: O, a8: O, a9: O, a10: O, a11: O, a12: O, a13: O, a14: O, a15: O, a16: O, a17: O, a18: O, a19: O, a20: O, a21: O, a22: O, a23: O, a24: O, a25: O, a26: O, a27: O, a28: O, a29: O, a30: O, a31: O) callconv(.c) O {
+                return dispatch_fn(.{ a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18, a19, a20, a21, a22, a23, a24, a25, a26, a27, a28, a29, a30, a31 });
+            }
+        },
+        32 => struct {
+            pub fn impl(a1: O, a2: O, a3: O, a4: O, a5: O, a6: O, a7: O, a8: O, a9: O, a10: O, a11: O, a12: O, a13: O, a14: O, a15: O, a16: O, a17: O, a18: O, a19: O, a20: O, a21: O, a22: O, a23: O, a24: O, a25: O, a26: O, a27: O, a28: O, a29: O, a30: O, a31: O, a32: O) callconv(.c) O {
+                return dispatch_fn(.{ a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18, a19, a20, a21, a22, a23, a24, a25, a26, a27, a28, a29, a30, a31, a32 });
+            }
+        },
+        else => @compileError(std.fmt.comptimePrint("Unsupported parameter count (max {d})", .{max_params})),
+    };
+}
+
 /// Parameter metadata for Excel function arguments
 pub const ParamMeta = struct {
     name: ?[]const u8 = null,
@@ -265,279 +445,24 @@ pub fn ExcelFunction(comptime meta: anytype) type {
         // Generated C-callable impl (dispatches to sync or async)
         // ================================================================
 
-        const Impl = switch (params.len) {
-            0 => struct {
-                fn impl() callconv(.c) *xl.XLOPER12 {
-                    if (is_async) {
-                        return asyncImpl(.{});
+        fn dispatch(raw_args: [params.len]*xl.XLOPER12) *xl.XLOPER12 {
+            var extracted: ExcelArgsTuple = undefined;
+            inline for (0..params.len) |i| {
+                extracted[i] = extractArg(params[i].?, raw_args[i]) catch {
+                    inline for (0..i) |j| {
+                        freeArg(params[j].?, extracted[j]);
                     }
-                    return callSync(.{});
-                }
-            },
-            1 => struct {
-                fn impl(a1: *xl.XLOPER12) callconv(.c) *xl.XLOPER12 {
-                    const arg1 = extractArg(params[0].?, a1) catch return makeErrorValue();
-                    if (is_async) {
-                        return asyncImpl(.{arg1});
-                    }
-                    defer freeArg(params[0].?, arg1);
-                    return callSync(.{arg1});
-                }
-            },
-            2 => struct {
-                fn impl(a1: *xl.XLOPER12, a2: *xl.XLOPER12) callconv(.c) *xl.XLOPER12 {
-                    const arg1 = extractArg(params[0].?, a1) catch return makeErrorValue();
-                    const arg2 = extractArg(params[1].?, a2) catch |e| {
-                        freeArg(params[0].?, arg1);
-                        return if (e == error.OutOfMemory) makeErrorValue() else makeErrorValue();
-                    };
-                    if (is_async) return asyncImpl(.{ arg1, arg2 });
-                    defer freeArg(params[0].?, arg1);
-                    defer freeArg(params[1].?, arg2);
-                    return callSync(.{ arg1, arg2 });
-                }
-            },
-            3 => struct {
-                fn impl(a1: *xl.XLOPER12, a2: *xl.XLOPER12, a3: *xl.XLOPER12) callconv(.c) *xl.XLOPER12 {
-                    const arg1 = extractArg(params[0].?, a1) catch return makeErrorValue();
-                    const arg2 = extractArg(params[1].?, a2) catch {
-                        freeArg(params[0].?, arg1);
-                        return makeErrorValue();
-                    };
-                    const arg3 = extractArg(params[2].?, a3) catch {
-                        freeArg(params[0].?, arg1);
-                        freeArg(params[1].?, arg2);
-                        return makeErrorValue();
-                    };
-                    if (is_async) return asyncImpl(.{ arg1, arg2, arg3 });
-                    defer freeArg(params[0].?, arg1);
-                    defer freeArg(params[1].?, arg2);
-                    defer freeArg(params[2].?, arg3);
-                    return callSync(.{ arg1, arg2, arg3 });
-                }
-            },
-            4 => struct {
-                fn impl(a1: *xl.XLOPER12, a2: *xl.XLOPER12, a3: *xl.XLOPER12, a4: *xl.XLOPER12) callconv(.c) *xl.XLOPER12 {
-                    const arg1 = extractArg(params[0].?, a1) catch return makeErrorValue();
-                    const arg2 = extractArg(params[1].?, a2) catch {
-                        freeArg(params[0].?, arg1);
-                        return makeErrorValue();
-                    };
-                    const arg3 = extractArg(params[2].?, a3) catch {
-                        freeArg(params[0].?, arg1);
-                        freeArg(params[1].?, arg2);
-                        return makeErrorValue();
-                    };
-                    const arg4 = extractArg(params[3].?, a4) catch {
-                        freeArg(params[0].?, arg1);
-                        freeArg(params[1].?, arg2);
-                        freeArg(params[2].?, arg3);
-                        return makeErrorValue();
-                    };
-                    if (is_async) return asyncImpl(.{ arg1, arg2, arg3, arg4 });
-                    defer freeArg(params[0].?, arg1);
-                    defer freeArg(params[1].?, arg2);
-                    defer freeArg(params[2].?, arg3);
-                    defer freeArg(params[3].?, arg4);
-                    return callSync(.{ arg1, arg2, arg3, arg4 });
-                }
-            },
-            5 => struct {
-                fn impl(a1: *xl.XLOPER12, a2: *xl.XLOPER12, a3: *xl.XLOPER12, a4: *xl.XLOPER12, a5: *xl.XLOPER12) callconv(.c) *xl.XLOPER12 {
-                    const arg1 = extractArg(params[0].?, a1) catch return makeErrorValue();
-                    const arg2 = extractArg(params[1].?, a2) catch {
-                        freeArg(params[0].?, arg1);
-                        return makeErrorValue();
-                    };
-                    const arg3 = extractArg(params[2].?, a3) catch {
-                        freeArg(params[0].?, arg1);
-                        freeArg(params[1].?, arg2);
-                        return makeErrorValue();
-                    };
-                    const arg4 = extractArg(params[3].?, a4) catch {
-                        freeArg(params[0].?, arg1);
-                        freeArg(params[1].?, arg2);
-                        freeArg(params[2].?, arg3);
-                        return makeErrorValue();
-                    };
-                    const arg5 = extractArg(params[4].?, a5) catch {
-                        freeArg(params[0].?, arg1);
-                        freeArg(params[1].?, arg2);
-                        freeArg(params[2].?, arg3);
-                        freeArg(params[3].?, arg4);
-                        return makeErrorValue();
-                    };
-                    if (is_async) return asyncImpl(.{ arg1, arg2, arg3, arg4, arg5 });
-                    defer freeArg(params[0].?, arg1);
-                    defer freeArg(params[1].?, arg2);
-                    defer freeArg(params[2].?, arg3);
-                    defer freeArg(params[3].?, arg4);
-                    defer freeArg(params[4].?, arg5);
-                    return callSync(.{ arg1, arg2, arg3, arg4, arg5 });
-                }
-            },
-            6 => struct {
-                fn impl(a1: *xl.XLOPER12, a2: *xl.XLOPER12, a3: *xl.XLOPER12, a4: *xl.XLOPER12, a5: *xl.XLOPER12, a6: *xl.XLOPER12) callconv(.c) *xl.XLOPER12 {
-                    const arg1 = extractArg(params[0].?, a1) catch return makeErrorValue();
-                    const arg2 = extractArg(params[1].?, a2) catch {
-                        freeArg(params[0].?, arg1);
-                        return makeErrorValue();
-                    };
-                    const arg3 = extractArg(params[2].?, a3) catch {
-                        freeArg(params[0].?, arg1);
-                        freeArg(params[1].?, arg2);
-                        return makeErrorValue();
-                    };
-                    const arg4 = extractArg(params[3].?, a4) catch {
-                        freeArg(params[0].?, arg1);
-                        freeArg(params[1].?, arg2);
-                        freeArg(params[2].?, arg3);
-                        return makeErrorValue();
-                    };
-                    const arg5 = extractArg(params[4].?, a5) catch {
-                        freeArg(params[0].?, arg1);
-                        freeArg(params[1].?, arg2);
-                        freeArg(params[2].?, arg3);
-                        freeArg(params[3].?, arg4);
-                        return makeErrorValue();
-                    };
-                    const arg6 = extractArg(params[5].?, a6) catch {
-                        freeArg(params[0].?, arg1);
-                        freeArg(params[1].?, arg2);
-                        freeArg(params[2].?, arg3);
-                        freeArg(params[3].?, arg4);
-                        freeArg(params[4].?, arg5);
-                        return makeErrorValue();
-                    };
-                    if (is_async) return asyncImpl(.{ arg1, arg2, arg3, arg4, arg5, arg6 });
-                    defer freeArg(params[0].?, arg1);
-                    defer freeArg(params[1].?, arg2);
-                    defer freeArg(params[2].?, arg3);
-                    defer freeArg(params[3].?, arg4);
-                    defer freeArg(params[4].?, arg5);
-                    defer freeArg(params[5].?, arg6);
-                    return callSync(.{ arg1, arg2, arg3, arg4, arg5, arg6 });
-                }
-            },
-            7 => struct {
-                fn impl(a1: *xl.XLOPER12, a2: *xl.XLOPER12, a3: *xl.XLOPER12, a4: *xl.XLOPER12, a5: *xl.XLOPER12, a6: *xl.XLOPER12, a7: *xl.XLOPER12) callconv(.c) *xl.XLOPER12 {
-                    const arg1 = extractArg(params[0].?, a1) catch return makeErrorValue();
-                    const arg2 = extractArg(params[1].?, a2) catch {
-                        freeArg(params[0].?, arg1);
-                        return makeErrorValue();
-                    };
-                    const arg3 = extractArg(params[2].?, a3) catch {
-                        freeArg(params[0].?, arg1);
-                        freeArg(params[1].?, arg2);
-                        return makeErrorValue();
-                    };
-                    const arg4 = extractArg(params[3].?, a4) catch {
-                        freeArg(params[0].?, arg1);
-                        freeArg(params[1].?, arg2);
-                        freeArg(params[2].?, arg3);
-                        return makeErrorValue();
-                    };
-                    const arg5 = extractArg(params[4].?, a5) catch {
-                        freeArg(params[0].?, arg1);
-                        freeArg(params[1].?, arg2);
-                        freeArg(params[2].?, arg3);
-                        freeArg(params[3].?, arg4);
-                        return makeErrorValue();
-                    };
-                    const arg6 = extractArg(params[5].?, a6) catch {
-                        freeArg(params[0].?, arg1);
-                        freeArg(params[1].?, arg2);
-                        freeArg(params[2].?, arg3);
-                        freeArg(params[3].?, arg4);
-                        freeArg(params[4].?, arg5);
-                        return makeErrorValue();
-                    };
-                    const arg7 = extractArg(params[6].?, a7) catch {
-                        freeArg(params[0].?, arg1);
-                        freeArg(params[1].?, arg2);
-                        freeArg(params[2].?, arg3);
-                        freeArg(params[3].?, arg4);
-                        freeArg(params[4].?, arg5);
-                        freeArg(params[5].?, arg6);
-                        return makeErrorValue();
-                    };
-                    if (is_async) return asyncImpl(.{ arg1, arg2, arg3, arg4, arg5, arg6, arg7 });
-                    defer freeArg(params[0].?, arg1);
-                    defer freeArg(params[1].?, arg2);
-                    defer freeArg(params[2].?, arg3);
-                    defer freeArg(params[3].?, arg4);
-                    defer freeArg(params[4].?, arg5);
-                    defer freeArg(params[5].?, arg6);
-                    defer freeArg(params[6].?, arg7);
-                    return callSync(.{ arg1, arg2, arg3, arg4, arg5, arg6, arg7 });
-                }
-            },
-            8 => struct {
-                fn impl(a1: *xl.XLOPER12, a2: *xl.XLOPER12, a3: *xl.XLOPER12, a4: *xl.XLOPER12, a5: *xl.XLOPER12, a6: *xl.XLOPER12, a7: *xl.XLOPER12, a8: *xl.XLOPER12) callconv(.c) *xl.XLOPER12 {
-                    const arg1 = extractArg(params[0].?, a1) catch return makeErrorValue();
-                    const arg2 = extractArg(params[1].?, a2) catch {
-                        freeArg(params[0].?, arg1);
-                        return makeErrorValue();
-                    };
-                    const arg3 = extractArg(params[2].?, a3) catch {
-                        freeArg(params[0].?, arg1);
-                        freeArg(params[1].?, arg2);
-                        return makeErrorValue();
-                    };
-                    const arg4 = extractArg(params[3].?, a4) catch {
-                        freeArg(params[0].?, arg1);
-                        freeArg(params[1].?, arg2);
-                        freeArg(params[2].?, arg3);
-                        return makeErrorValue();
-                    };
-                    const arg5 = extractArg(params[4].?, a5) catch {
-                        freeArg(params[0].?, arg1);
-                        freeArg(params[1].?, arg2);
-                        freeArg(params[2].?, arg3);
-                        freeArg(params[3].?, arg4);
-                        return makeErrorValue();
-                    };
-                    const arg6 = extractArg(params[5].?, a6) catch {
-                        freeArg(params[0].?, arg1);
-                        freeArg(params[1].?, arg2);
-                        freeArg(params[2].?, arg3);
-                        freeArg(params[3].?, arg4);
-                        freeArg(params[4].?, arg5);
-                        return makeErrorValue();
-                    };
-                    const arg7 = extractArg(params[6].?, a7) catch {
-                        freeArg(params[0].?, arg1);
-                        freeArg(params[1].?, arg2);
-                        freeArg(params[2].?, arg3);
-                        freeArg(params[3].?, arg4);
-                        freeArg(params[4].?, arg5);
-                        freeArg(params[5].?, arg6);
-                        return makeErrorValue();
-                    };
-                    const arg8 = extractArg(params[7].?, a8) catch {
-                        freeArg(params[0].?, arg1);
-                        freeArg(params[1].?, arg2);
-                        freeArg(params[2].?, arg3);
-                        freeArg(params[3].?, arg4);
-                        freeArg(params[4].?, arg5);
-                        freeArg(params[5].?, arg6);
-                        freeArg(params[6].?, arg7);
-                        return makeErrorValue();
-                    };
-                    if (is_async) return asyncImpl(.{ arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8 });
-                    defer freeArg(params[0].?, arg1);
-                    defer freeArg(params[1].?, arg2);
-                    defer freeArg(params[2].?, arg3);
-                    defer freeArg(params[3].?, arg4);
-                    defer freeArg(params[4].?, arg5);
-                    defer freeArg(params[5].?, arg6);
-                    defer freeArg(params[6].?, arg7);
-                    defer freeArg(params[7].?, arg8);
-                    return callSync(.{ arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8 });
-                }
-            },
-            else => @compileError("Unsupported parameter count (max 8)"),
-        };
+                    return makeErrorValue();
+                };
+            }
+            if (is_async) {
+                return asyncImpl(extracted);
+            }
+            defer freeExtracted(extracted);
+            return callSync(extracted);
+        }
+
+        const Impl = makeCWrapper(params.len, dispatch);
 
         // Store reference to the impl function
         pub const impl = Impl.impl;
@@ -659,10 +584,10 @@ test "optional parameter - f64 with value" {
     };
 
     const TestFunc = ExcelFunction(.{
-        .name = "TestOptional",
+        .name = "TestOptionalF64Value",
         .func = struct {
-            fn impl(x: ?f64) !?f64 {
-                return x;
+            fn impl(x: ?f64) !f64 {
+                return x orelse 0.0;
             }
         }.impl,
     });
@@ -680,10 +605,10 @@ test "optional parameter - f64 missing" {
     };
 
     const TestFunc = ExcelFunction(.{
-        .name = "TestOptional",
+        .name = "TestOptionalF64Missing",
         .func = struct {
-            fn impl(x: ?f64) !?f64 {
-                return x;
+            fn impl(x: ?f64) !f64 {
+                return x orelse 0.0;
             }
         }.impl,
     });
@@ -699,10 +624,10 @@ test "optional parameter - bool with value" {
     };
 
     const TestFunc = ExcelFunction(.{
-        .name = "TestOptional",
+        .name = "TestOptionalBoolValue",
         .func = struct {
-            fn impl(x: ?bool) !?bool {
-                return x;
+            fn impl(x: ?bool) !bool {
+                return x orelse false;
             }
         }.impl,
     });
@@ -719,10 +644,10 @@ test "optional parameter - bool missing" {
     };
 
     const TestFunc = ExcelFunction(.{
-        .name = "TestOptional",
+        .name = "TestOptionalBoolMissing",
         .func = struct {
-            fn impl(x: ?bool) !?bool {
-                return x;
+            fn impl(x: ?bool) !bool {
+                return x orelse false;
             }
         }.impl,
     });

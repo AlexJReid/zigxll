@@ -209,7 +209,7 @@ fn registerFunction(comptime FuncType: type, xll_path: *xl.XLOPER12, allocator: 
 
     // Build argument help descriptions
     const param_count = FuncType.excel_params.len;
-    var arg_help: [8]XLValue = undefined; // Max 8 params
+    var arg_help: [param_count]XLValue = undefined;
     inline for (0..param_count) |i| {
         const desc = FuncType.excel_params[i].description orelse "";
         arg_help[i] = try XLValue.fromUtf8String(allocator, desc);
@@ -217,7 +217,7 @@ fn registerFunction(comptime FuncType: type, xll_path: *xl.XLOPER12, allocator: 
 
     // Build args array for Excel12v (only the ones we need)
     const arg_count = 10 + param_count + 1; // +1 for dummy trailing arg
-    var args: [19][*c]xl.XLOPER12 = undefined;
+    var args: [arg_count][*c]xl.XLOPER12 = undefined;
     args[0] = xll_path;
     args[1] = &proc_name_xl.m_val;
     args[2] = &type_string_xl.m_val;

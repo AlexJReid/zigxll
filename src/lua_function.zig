@@ -387,65 +387,13 @@ pub fn LuaFunction(comptime meta: anytype) type {
             return rtd_result;
         }
 
-        // Generated C-callable impl — same arity switch as ExcelFunction
-        // Dispatches to async path when is_async is true.
-        const Impl = switch (param_count) {
-            0 => struct {
-                fn impl() callconv(.c) *xl.XLOPER12 {
-                    if (is_async) return asyncImpl(.{});
-                    return callLua(.{});
-                }
-            },
-            1 => struct {
-                fn impl(a1: *xl.XLOPER12) callconv(.c) *xl.XLOPER12 {
-                    if (is_async) return asyncImpl(.{a1});
-                    return callLua(.{a1});
-                }
-            },
-            2 => struct {
-                fn impl(a1: *xl.XLOPER12, a2: *xl.XLOPER12) callconv(.c) *xl.XLOPER12 {
-                    if (is_async) return asyncImpl(.{ a1, a2 });
-                    return callLua(.{ a1, a2 });
-                }
-            },
-            3 => struct {
-                fn impl(a1: *xl.XLOPER12, a2: *xl.XLOPER12, a3: *xl.XLOPER12) callconv(.c) *xl.XLOPER12 {
-                    if (is_async) return asyncImpl(.{ a1, a2, a3 });
-                    return callLua(.{ a1, a2, a3 });
-                }
-            },
-            4 => struct {
-                fn impl(a1: *xl.XLOPER12, a2: *xl.XLOPER12, a3: *xl.XLOPER12, a4: *xl.XLOPER12) callconv(.c) *xl.XLOPER12 {
-                    if (is_async) return asyncImpl(.{ a1, a2, a3, a4 });
-                    return callLua(.{ a1, a2, a3, a4 });
-                }
-            },
-            5 => struct {
-                fn impl(a1: *xl.XLOPER12, a2: *xl.XLOPER12, a3: *xl.XLOPER12, a4: *xl.XLOPER12, a5: *xl.XLOPER12) callconv(.c) *xl.XLOPER12 {
-                    if (is_async) return asyncImpl(.{ a1, a2, a3, a4, a5 });
-                    return callLua(.{ a1, a2, a3, a4, a5 });
-                }
-            },
-            6 => struct {
-                fn impl(a1: *xl.XLOPER12, a2: *xl.XLOPER12, a3: *xl.XLOPER12, a4: *xl.XLOPER12, a5: *xl.XLOPER12, a6: *xl.XLOPER12) callconv(.c) *xl.XLOPER12 {
-                    if (is_async) return asyncImpl(.{ a1, a2, a3, a4, a5, a6 });
-                    return callLua(.{ a1, a2, a3, a4, a5, a6 });
-                }
-            },
-            7 => struct {
-                fn impl(a1: *xl.XLOPER12, a2: *xl.XLOPER12, a3: *xl.XLOPER12, a4: *xl.XLOPER12, a5: *xl.XLOPER12, a6: *xl.XLOPER12, a7: *xl.XLOPER12) callconv(.c) *xl.XLOPER12 {
-                    if (is_async) return asyncImpl(.{ a1, a2, a3, a4, a5, a6, a7 });
-                    return callLua(.{ a1, a2, a3, a4, a5, a6, a7 });
-                }
-            },
-            8 => struct {
-                fn impl(a1: *xl.XLOPER12, a2: *xl.XLOPER12, a3: *xl.XLOPER12, a4: *xl.XLOPER12, a5: *xl.XLOPER12, a6: *xl.XLOPER12, a7: *xl.XLOPER12, a8: *xl.XLOPER12) callconv(.c) *xl.XLOPER12 {
-                    if (is_async) return asyncImpl(.{ a1, a2, a3, a4, a5, a6, a7, a8 });
-                    return callLua(.{ a1, a2, a3, a4, a5, a6, a7, a8 });
-                }
-            },
-            else => @compileError("Unsupported parameter count (max 8)"),
-        };
+        fn dispatch(args: [param_count]*xl.XLOPER12) *xl.XLOPER12 {
+            if (is_async) return asyncImpl(args);
+            return callLua(args);
+        }
+
+        // Generated C-callable impl — shares ExcelFunction's arity wrapper (max 32).
+        const Impl = @import("excel_function.zig").makeCWrapper(param_count, dispatch);
 
         pub const impl = Impl.impl;
 
